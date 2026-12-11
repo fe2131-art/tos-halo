@@ -1,0 +1,139 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Halo website builder / CMS,
+    # packaged unmodified from the
+    # official halohub/halo Docker Hub
+    # image, pinned to 2.27.4 for
+    # amd64 and arm64 (verified from
+    # the Docker Hub API), not latest.
+    # This is the GPL-3.0 community
+    # edition (see upstream-LICENSE.txt;
+    # bundled components and preset
+    # plugins keep their own open
+    # source licences); the Halo
+    # Professional and Store commercial
+    # editions are a separate product
+    # and image and are not included.
+    # The Halo name is a trademark of
+    # its owner (see the .lang,
+    # disclosed in all 26 languages).
+    # One container, one published
+    # port, no external database: the
+    # embedded H2 file database and
+    # all site data live in the app
+    # data folder below. Upstream does
+    # not recommend H2 for production
+    # use, so back the folder up
+    # regularly; an external
+    # PostgreSQL/MySQL database is not
+    # packaged here.
+    image: halohub/halo:2.27.4
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # Web site and admin console
+    # (/console) on port 18520 (8090
+    # inside the container). No fixed
+    # default administrator account is
+    # shipped: on first start the
+    # setup wizard at /system/setup
+    # creates the super administrator
+    # with a password you choose, so
+    # complete it immediately before
+    # anyone else can reach the port.
+    # User registration is closed by
+    # default. Traffic is plain
+    # unencrypted HTTP; trusted LAN
+    # only, or put your own HTTPS
+    # reverse proxy in front before
+    # publishing the site.
+    ports:
+      - "18520:8090"
+    # App data folder mounted at the
+    # official image work directory
+    # /root/.halo2: it holds the H2
+    # database (db/), posts and site
+    # settings, attachments, themes,
+    # preset and installed plugins,
+    # search indices, generated keys,
+    # backups and logs. Back the
+    # whole folder up; deleting it
+    # deletes the whole site.
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/root/.halo2
+    # Configuration by environment
+    # only; no credentials are set
+    # here. The image defaults
+    # (HALO_WORK_DIR=/root/.halo2 and
+    # its Spring config location) are
+    # kept as upstream.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+    # user: "0:0" is DELIBERATE and
+    # stated explicitly: the official
+    # image has no USER, runs as root
+    # and writes its work directory
+    # /root/.halo2 (under /root, mode
+    # 700) as root, with no upstream
+    # chown or privilege-drop step, so
+    # Halo itself runs as root inside
+    # the container (root exemption
+    # disclosed in the .lang in all 26
+    # languages and in the submission
+    # Remarks). No privileged mode,
+    # host networking or device access
+    # is needed.
+    user: "0:0"
+    # Third-party connection
+    # disclosure: nothing needs to
+    # leave the NAS for a basic site,
+    # and no analytics or telemetry
+    # was found in the community
+    # edition. Only when an
+    # administrator uses them does
+    # Halo contact the Halo app store
+    # at halo.run (theme/plugin
+    # browsing and installation,
+    # including the preset
+    # app-store-integration plugin),
+    # download a theme/plugin from a
+    # URL the administrator enters,
+    # fetch hyperlink-card metadata
+    # for URLs inserted in content,
+    # or contact services the
+    # administrator configures (SMTP
+    # mail, external attachment
+    # storage, OAuth login providers,
+    # AI providers for the preset AI
+    # plugins, and any service an
+    # installed theme or plugin uses).
+    # Privacy: posts, user accounts,
+    # attachments, themes, plugins,
+    # generated keys, logs and the H2
+    # database live in the app data
+    # folder on this NAS; anyone who
+    # can read that folder can read
+    # them, so keep the LAN trusted
+    # and back the folder up. This is
+    # disclosed in the .lang in all
+    # 26 languages.
+    # Healthcheck: curl (present in
+    # the official image) probes the
+    # Spring readiness endpoint on
+    # port 8090. start_period covers
+    # the JVM and first-start setup
+    # (measured about 40 seconds to
+    # first response on this stack).
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/actuator/health/readiness"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+
+x-app-meta:
+  web:
+    port: 18520
+    protocol: http
