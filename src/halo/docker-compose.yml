@@ -71,21 +71,16 @@ services:
     environment:
       - TZ=${TZ:-Asia/Shanghai}
       - no_proxy=127.0.0.1,localhost
-    # user: "0:0" is DELIBERATE and
-    # stated explicitly: the official
-    # image has no USER, runs as root
-    # and writes its work directory
-    # /root/.halo2 (under /root, mode
-    # 700) as root, with no upstream
-    # chown or privilege-drop step, so
-    # Halo itself runs as root inside
-    # the container (root exemption
-    # disclosed in the .lang in all 26
-    # languages and in the submission
-    # Remarks). No privileged mode,
-    # host networking or device access
-    # is needed.
-    user: "0:0"
+    # user: "1000:1000": the official
+    # image has no USER, so Halo
+    # previously ran as root; its work
+    # directory /root/.halo2 is the
+    # mounted TOS data folder, so Halo
+    # now runs unprivileged as uid 1000.
+    # No privileged mode, host
+    # networking or device access is
+    # needed.
+    user: "1000:1000"
     # Third-party connection
     # disclosure: nothing needs to
     # leave the NAS for a basic site,
